@@ -5,10 +5,12 @@ import { usePathname } from 'next/navigation'
 
 const NAV = [
   { href: '/dashboard', icon: '🏠', label: '홈' },
-  { href: '/log',       icon: '⚖️',  label: '체중' },
+  { href: '/log',       icon: '⚖️',  label: '인바디' },
   { href: '/activity',  icon: '🥗',  label: '기록' },
+  { href: '/charts',    icon: '📊',  label: '차트' },
   { href: '/gallery',   icon: '📸',  label: '사진첩' },
   { href: '/goals',     icon: '🎯',  label: '목표' },
+  { href: '/ranking',   icon: '🏆',  label: '내기' },
 ]
 
 export default function BottomNav() {

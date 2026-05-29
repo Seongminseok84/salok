@@ -27,9 +27,11 @@ public class UserGoalService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("사용자를 찾을 수 없습니다: " + userId));
 
-        // 진행 중인 목표가 있으면 새 목표 생성 불가
-        userGoalRepository.findFirstByUserUserIdAndStatusOrderByCreatedAtDesc(userId, GoalStatus.IN_PROGRESS)
-                .ifPresent(g -> { throw new IllegalStateException("이미 진행 중인 목표가 있습니다. 완료 또는 포기 처리 후 새 목표를 설정하세요."); });
+        // 진행 중인 목표가 3개 이상이면 생성 불가
+        long activeCount = userGoalRepository.findByUserUserIdAndStatus(userId, GoalStatus.IN_PROGRESS).size();
+        if (activeCount >= 3) {
+            throw new IllegalStateException("목표는 최대 3개까지 동시에 진행할 수 있습니다.");
+        }
 
         UserGoal goal = UserGoal.create(
                 user,
@@ -50,11 +52,25 @@ public class UserGoalService {
                 .toList();
     }
 
-    public UserGoalResponse findActive(Long userId) {
+    public List<UserGoalResponse> findAllActive(Long userId) {
         return userGoalRepository
-                .findFirstByUserUserIdAndStatusOrderByCreatedAtDesc(userId, GoalStatus.IN_PROGRESS)
+                .findByUserUserIdAndStatus(userId, GoalStatus.IN_PROGRESS)
+                .stream()
                 .map(UserGoalResponse::new)
-                .orElseThrow(() -> new NoSuchElementException("현재 진행 중인 목표가 없습니다."));
+                .toList();
+    }
+
+    @Transactional
+    public UserGoalResponse update(Long userId, Long goalId, UserGoalRequest request) {
+        UserGoal goal = findGoalOfUser(userId, goalId);
+        goal.update(
+                request.getGoalType(),
+                request.getStartDate(),
+                request.getEndDate(),
+                request.getStartWeight(),
+                request.getTargetWeight()
+        );
+        return new UserGoalResponse(goal);
     }
 
     @Transactional

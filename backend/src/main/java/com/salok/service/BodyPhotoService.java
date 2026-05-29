@@ -1,6 +1,7 @@
 package com.salok.service;
 
 import com.salok.domain.BodyPhoto;
+import com.salok.domain.BodyPhoto.PhotoCategory;
 import com.salok.domain.User;
 import com.salok.dto.photo.BodyPhotoResponse;
 import com.salok.repository.BodyPhotoRepository;
@@ -32,13 +33,14 @@ public class BodyPhotoService {
     private final UserRepository userRepository;
 
     @Transactional
-    public BodyPhotoResponse upload(Long userId, LocalDate photoDate, MultipartFile file) {
+    public BodyPhotoResponse upload(Long userId, LocalDate photoDate, PhotoCategory category, MultipartFile file) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("사용자를 찾을 수 없습니다: " + userId));
 
         String ext = getExtension(file.getOriginalFilename());
         String filename = UUID.randomUUID() + ext;
-        Path dir = Paths.get(uploadDir, "body-photos", String.valueOf(userId));
+        String categoryDir = category.name().toLowerCase();
+        Path dir = Paths.get(uploadDir, "photos", categoryDir, String.valueOf(userId));
         try {
             Files.createDirectories(dir);
             Files.copy(file.getInputStream(), dir.resolve(filename));
@@ -46,27 +48,28 @@ public class BodyPhotoService {
             throw new IllegalStateException("파일 저장에 실패했습니다.");
         }
 
-        String imageUrl = "/uploads/body-photos/" + userId + "/" + filename;
+        String imageUrl = "/uploads/photos/" + categoryDir + "/" + userId + "/" + filename;
         BodyPhoto photo = BodyPhoto.builder()
                 .user(user)
                 .photoDate(photoDate)
+                .category(category)
                 .imageUrl(imageUrl)
                 .build();
         bodyPhotoRepository.save(photo);
         return new BodyPhotoResponse(photo);
     }
 
-    public List<BodyPhotoResponse> findByDate(Long userId, LocalDate date) {
+    public List<BodyPhotoResponse> findByDate(Long userId, PhotoCategory category, LocalDate date) {
         return bodyPhotoRepository
-                .findByUserUserIdAndPhotoDateOrderByCreatedAtDesc(userId, date)
+                .findByUserUserIdAndCategoryAndPhotoDateOrderByCreatedAtDesc(userId, category, date)
                 .stream().map(BodyPhotoResponse::new).toList();
     }
 
-    public List<BodyPhotoResponse> findByMonth(Long userId, int year, int month) {
+    public List<BodyPhotoResponse> findByMonth(Long userId, PhotoCategory category, int year, int month) {
         LocalDate from = LocalDate.of(year, month, 1);
         LocalDate to = from.withDayOfMonth(from.lengthOfMonth());
         return bodyPhotoRepository
-                .findByUserUserIdAndPhotoDateBetweenOrderByPhotoDateDescCreatedAtDesc(userId, from, to)
+                .findByUserUserIdAndCategoryAndPhotoDateBetweenOrderByPhotoDateDescCreatedAtDesc(userId, category, from, to)
                 .stream().map(BodyPhotoResponse::new).toList();
     }
 

@@ -25,6 +25,14 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    private Integer height;
+
+    @Column(length = 1)
+    private String gender;
+
+    @Column(columnDefinition = "tinyint")
+    private Integer age;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -34,5 +42,16 @@ public class User {
         user.nickname = nickname;
         user.password = encodedPassword;
         return user;
+    }
+
+    public void updateProfile(String nickname, Integer height, String gender, Integer age) {
+        this.nickname = nickname;
+        this.height = height;
+        this.gender = gender;
+        this.age = age;
+    }
+
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
     }
 }

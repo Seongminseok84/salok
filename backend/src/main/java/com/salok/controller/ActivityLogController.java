@@ -2,6 +2,7 @@ package com.salok.controller;
 
 import com.salok.dto.activity.ActivityLogRequest;
 import com.salok.dto.activity.ActivityLogResponse;
+import com.salok.dto.activity.ActivityLogUpdateRequest;
 import com.salok.service.ActivityLogService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,14 @@ public class ActivityLogController {
         }
         LocalDate target = date != null ? date : LocalDate.now();
         return ResponseEntity.ok(activityLogService.findByDate(userId, target));
+    }
+
+    @PatchMapping("/{activityId}")
+    public ResponseEntity<ActivityLogResponse> update(
+            @PathVariable Long userId,
+            @PathVariable Long activityId,
+            @RequestBody @Valid ActivityLogUpdateRequest request) {
+        return ResponseEntity.ok(activityLogService.update(userId, activityId, request));
     }
 
     @DeleteMapping("/{activityId}")

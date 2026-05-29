@@ -1,5 +1,6 @@
 package com.salok.controller;
 
+import com.salok.domain.UserGoal.GoalType;
 import com.salok.dto.DailyLogRequest;
 import com.salok.dto.DailyLogResponse;
 import com.salok.dto.WeeklyAchievementResponse;
@@ -10,8 +11,10 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users/{userId}/daily-logs")
@@ -43,6 +46,16 @@ public class DailyLogController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return ResponseEntity.ok(dailyLogService.findByDateRange(userId, from, to));
+    }
+
+    /** 목표 유형 기준 가장 최근 측정값 조회 */
+    @GetMapping("/latest-value")
+    public ResponseEntity<Map<String, BigDecimal>> getLatestValue(
+            @PathVariable Long userId,
+            @RequestParam GoalType goalType) {
+        return dailyLogService.getLatestRelevantValue(userId, goalType)
+                .map(v -> ResponseEntity.ok(Map.of("value", v)))
+                .orElse(ResponseEntity.noContent().build());
     }
 
     /** 주간 달성률 조회 (date가 속한 주 기준) */

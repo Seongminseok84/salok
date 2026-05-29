@@ -110,6 +110,23 @@ public class DailyLogService {
                 .build());
     }
 
+    /** 목표 유형에 맞는 가장 최근 측정값을 반환합니다. */
+    public Optional<BigDecimal> getLatestRelevantValue(Long userId, GoalType goalType) {
+        if (goalType == GoalType.MUSCLE) {
+            return dailyLogRepository
+                    .findTopByUserUserIdAndMuscleMassIsNotNullOrderByLogDateDesc(userId)
+                    .map(DailyLog::getMuscleMass);
+        }
+        if (goalType == GoalType.FAT_LOSS) {
+            return dailyLogRepository
+                    .findTopByUserUserIdAndBodyFatPctIsNotNullOrderByLogDateDesc(userId)
+                    .map(DailyLog::getBodyFatPct);
+        }
+        return dailyLogRepository
+                .findTopByUserUserIdAndCurrentWeightIsNotNullOrderByLogDateDesc(userId)
+                .map(DailyLog::getCurrentWeight);
+    }
+
     private BigDecimal getRelevantValue(GoalType type, Long userId, LocalDate date) {
         return dailyLogRepository.findByUserUserIdAndLogDate(userId, date).map(log ->
                 type == GoalType.MUSCLE ? log.getMuscleMass() : log.getCurrentWeight()
@@ -118,9 +135,8 @@ public class DailyLogService {
 
     private BigDecimal computeDelta(GoalType type, BigDecimal prev, BigDecimal curr) {
         return switch (type) {
-            case LOSS   -> prev.subtract(curr);      // 체중 감소
-            case GAIN   -> curr.subtract(prev);      // 체중 증가
-            case MUSCLE -> curr.subtract(prev);      // 골격근량 증가
+            case LOSS, FAT_LOSS -> prev.subtract(curr);
+            case GAIN, MUSCLE   -> curr.subtract(prev);
         };
     }
 }

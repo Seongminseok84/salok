@@ -18,10 +18,10 @@ import java.util.*;
 @RequiredArgsConstructor
 public class InBodyOcrService {
 
-    @Value("${anthropic.api-key}")
+    @Value("${gemini.api-key}")
     private String apiKey;
 
-    @Value("${anthropic.model:claude-sonnet-4-6}")
+    @Value("${gemini.model:gemini-2.5-flash}")
     private String model;
 
     private final ObjectMapper objectMapper;
@@ -32,48 +32,42 @@ public class InBodyOcrService {
             String base64 = Base64.getEncoder().encodeToString(file.getBytes());
             String mediaType = file.getContentType() != null ? file.getContentType() : "image/jpeg";
 
-            Map<String, Object> imageSource = new LinkedHashMap<>();
-            imageSource.put("type", "base64");
-            imageSource.put("media_type", mediaType);
-            imageSource.put("data", base64);
+            Map<String, Object> inlineData = new LinkedHashMap<>();
+            inlineData.put("mime_type", mediaType);
+            inlineData.put("data", base64);
 
-            Map<String, Object> imageContent = new LinkedHashMap<>();
-            imageContent.put("type", "image");
-            imageContent.put("source", imageSource);
+            Map<String, Object> imagePart = new LinkedHashMap<>();
+            imagePart.put("inline_data", inlineData);
 
-            Map<String, Object> textContent = new LinkedHashMap<>();
-            textContent.put("type", "text");
-            textContent.put("text",
+            Map<String, Object> textPart = new LinkedHashMap<>();
+            textPart.put("text",
                 "이 인바디 측정 결과지 이미지에서 수치를 추출해 JSON만 응답하세요 (다른 설명 없이):\n" +
-                "{\"weight\": 체중(kg 소수), \"muscleMass\": 골격근량(kg 소수), \"bodyFatPct\": 체지방률(% 소수), \"bmr\": 기초대사량(kcal 정수)}\n" +
+                "{\"weight\": 체중(kg 숫자), \"muscleMass\": 골격근량(kg 숫자), \"bodyFatPct\": 체지방량(kg 숫자), \"bmr\": 기초대사량(kcal 정수)}\n" +
+                "주의: bodyFatPct 필드에는 반드시 체지방량(kg 단위)을 입력하세요. 체지방률(% 단위)이 아닙니다.\n" +
+                "인바디 결과지에 체지방량(예: 15.2 kg)과 체지방률(예: 25.3 %)이 함께 표시되는 경우, kg 단위의 체지방량 값만 사용하세요.\n" +
                 "값을 찾을 수 없으면 null로 표시하세요.");
 
-            Map<String, Object> message = new LinkedHashMap<>();
-            message.put("role", "user");
-            message.put("content", List.of(imageContent, textContent));
+            Map<String, Object> content = new LinkedHashMap<>();
+            content.put("parts", List.of(imagePart, textPart));
 
             Map<String, Object> requestBody = new LinkedHashMap<>();
-            requestBody.put("model", model);
-            requestBody.put("max_tokens", 256);
-            requestBody.put("messages", List.of(message));
+            requestBody.put("contents", List.of(content));
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("x-api-key", apiKey);
-            headers.set("anthropic-version", "2023-06-01");
 
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    "https://api.anthropic.com/v1/messages", entity, String.class);
+            String url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey;
+            ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
 
             JsonNode root = objectMapper.readTree(response.getBody());
-            String text = root.path("content").get(0).path("text").asText().trim();
+            String text = root.path("candidates").get(0)
+                    .path("content").path("parts").get(0)
+                    .path("text").asText().trim();
 
-            // JSON 블록이 마크다운 코드펜스 안에 있을 경우 제거
             if (text.contains("```")) {
                 text = text.replaceAll("(?s)```[a-z]*\\s*", "").replaceAll("```", "").trim();
             }
-            // { 로 시작하는 부분만 추출
             int start = text.indexOf('{');
             int end = text.lastIndexOf('}');
             if (start >= 0 && end > start) {

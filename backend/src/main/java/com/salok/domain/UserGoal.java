@@ -73,6 +73,21 @@ public class UserGoal {
         this.status = GoalStatus.FAILED;
     }
 
+    public void update(GoalType goalType, LocalDate startDate, LocalDate endDate,
+                       BigDecimal startWeight, BigDecimal targetWeight) {
+        if (this.status != GoalStatus.IN_PROGRESS) {
+            throw new IllegalStateException("진행 중인 목표만 수정할 수 있습니다.");
+        }
+        if (!endDate.isAfter(startDate)) {
+            throw new IllegalArgumentException("종료일은 시작일 이후여야 합니다.");
+        }
+        this.goalType = goalType;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.startWeight = startWeight;
+        this.targetWeight = targetWeight;
+    }
+
     /** 전체 목표 기간을 주 단위로 환산한 주간 목표량을 반환합니다. */
     public BigDecimal weeklyTargetDelta() {
         long totalDays = ChronoUnit.DAYS.between(startDate, endDate);
@@ -84,6 +99,6 @@ public class UserGoal {
         return totalDelta.divide(BigDecimal.valueOf(weeks), 2, java.math.RoundingMode.HALF_UP);
     }
 
-    public enum GoalType { LOSS, GAIN, MUSCLE }
+    public enum GoalType { LOSS, GAIN, MUSCLE, FAT_LOSS }
     public enum GoalStatus { IN_PROGRESS, COMPLETED, FAILED }
 }

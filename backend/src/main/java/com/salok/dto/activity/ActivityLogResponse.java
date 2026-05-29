@@ -14,6 +14,7 @@ public class ActivityLogResponse {
     private final Category category;
     private final String subCategory;
     private final Map<String, Object> content;
+    private final Integer totalKcal;
     private final String imageUrl;
 
     public ActivityLogResponse(ActivityLog log) {
@@ -22,6 +23,7 @@ public class ActivityLogResponse {
         this.category = log.getCategory();
         this.subCategory = log.getSubCategory();
         this.content = log.getContent();
+        this.totalKcal = log.getTotalKcal();
         this.imageUrl = log.getImageUrl();
     }
 }

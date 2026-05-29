@@ -20,7 +20,7 @@ CREATE TABLE users (
 CREATE TABLE user_goals (
     goal_id       BIGINT        NOT NULL AUTO_INCREMENT,
     user_id       BIGINT        NOT NULL,
-    goal_type     ENUM('LOSS', 'GAIN', 'MUSCLE') NOT NULL,
+    goal_type     ENUM('LOSS', 'GAIN', 'MUSCLE', 'FAT_LOSS') NOT NULL,
     start_date    DATE          NOT NULL,
     end_date      DATE          NOT NULL,
     start_weight  DECIMAL(5,2)  NULL COMMENT '시작 체중(kg)',
@@ -56,6 +56,7 @@ CREATE TABLE activity_logs (
     category     ENUM('DIET', 'EXERCISE') NOT NULL,
     sub_category VARCHAR(50)   NULL COMMENT '아침/점심/저녁/간식, 유산소/웨이트 등',
     content      JSON          NULL,
+    total_kcal   INT           NULL COMMENT 'Gemini 추정 총 칼로리(kcal)',
     image_url    VARCHAR(255)  NULL,
     created_at   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (activity_id),

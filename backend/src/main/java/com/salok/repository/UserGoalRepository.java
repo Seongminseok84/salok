@@ -9,5 +9,7 @@ import java.util.Optional;
 
 public interface UserGoalRepository extends JpaRepository<UserGoal, Long> {
     Optional<UserGoal> findFirstByUserUserIdAndStatusOrderByCreatedAtDesc(Long userId, GoalStatus status);
+    List<UserGoal> findByUserUserIdAndStatus(Long userId, GoalStatus status);
     List<UserGoal> findByUserUserId(Long userId);
+    List<UserGoal> findByStatus(GoalStatus status);
 }

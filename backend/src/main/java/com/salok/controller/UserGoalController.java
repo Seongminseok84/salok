@@ -32,8 +32,16 @@ public class UserGoalController {
     }
 
     @GetMapping("/active")
-    public ResponseEntity<UserGoalResponse> findActive(@PathVariable Long userId) {
-        return ResponseEntity.ok(userGoalService.findActive(userId));
+    public ResponseEntity<List<UserGoalResponse>> findActive(@PathVariable Long userId) {
+        return ResponseEntity.ok(userGoalService.findAllActive(userId));
+    }
+
+    @PutMapping("/{goalId}")
+    public ResponseEntity<UserGoalResponse> update(
+            @PathVariable Long userId,
+            @PathVariable Long goalId,
+            @RequestBody @Valid UserGoalRequest request) {
+        return ResponseEntity.ok(userGoalService.update(userId, goalId, request));
     }
 
     @PatchMapping("/{goalId}/complete")

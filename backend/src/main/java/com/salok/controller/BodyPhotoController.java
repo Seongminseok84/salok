@@ -1,5 +1,6 @@
 package com.salok.controller;
 
+import com.salok.domain.BodyPhoto.PhotoCategory;
 import com.salok.dto.photo.BodyPhotoResponse;
 import com.salok.service.BodyPhotoService;
 import lombok.RequiredArgsConstructor;
@@ -24,21 +25,23 @@ public class BodyPhotoController {
     public ResponseEntity<BodyPhotoResponse> upload(
             @PathVariable Long userId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate photoDate,
+            @RequestParam(defaultValue = "BODY") PhotoCategory category,
             @RequestParam("file") MultipartFile file) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(bodyPhotoService.upload(userId, photoDate, file));
+                .body(bodyPhotoService.upload(userId, photoDate, category, file));
     }
 
     @GetMapping
     public List<BodyPhotoResponse> list(
             @PathVariable Long userId,
+            @RequestParam(defaultValue = "BODY") PhotoCategory category,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) Integer month) {
-        if (date != null) return bodyPhotoService.findByDate(userId, date);
-        if (year != null && month != null) return bodyPhotoService.findByMonth(userId, year, month);
+        if (date != null) return bodyPhotoService.findByDate(userId, category, date);
+        if (year != null && month != null) return bodyPhotoService.findByMonth(userId, category, year, month);
         LocalDate today = LocalDate.now();
-        return bodyPhotoService.findByMonth(userId, today.getYear(), today.getMonthValue());
+        return bodyPhotoService.findByMonth(userId, category, today.getYear(), today.getMonthValue());
     }
 
     @DeleteMapping("/{photoId}")

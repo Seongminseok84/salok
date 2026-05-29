@@ -28,16 +28,23 @@ public class BodyPhoto {
     @Column(nullable = false)
     private LocalDate photoDate;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PhotoCategory category;
+
     @Column(nullable = false)
     private String imageUrl;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    public enum PhotoCategory { BODY, DIET, EXERCISE }
+
     @Builder
-    public BodyPhoto(User user, LocalDate photoDate, String imageUrl) {
+    public BodyPhoto(User user, LocalDate photoDate, PhotoCategory category, String imageUrl) {
         this.user = user;
         this.photoDate = photoDate;
+        this.category = category != null ? category : PhotoCategory.BODY;
         this.imageUrl = imageUrl;
     }
 }

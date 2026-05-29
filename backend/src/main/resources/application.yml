@@ -8,6 +8,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+    database-platform: org.hibernate.dialect.MySQL8Dialect
     show-sql: true
     properties:
       hibernate:
@@ -23,15 +24,15 @@ server:
   port: 8080
 
 cors:
-  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://192.168.1.68:3000}
 
 jwt:
   secret: ${JWT_SECRET:salok-secret-key-must-be-at-least-32-chars-long}
   expiration-ms: 86400000  # 24시간
 
-anthropic:
-  api-key: ${ANTHROPIC_API_KEY:}
-  model: claude-sonnet-4-6
+gemini:
+  api-key: ${GEMINI_API_KEY:AIzaSyC5ctwPzL-QJf8Qwb7IqnMOSXl5ZJqOCM8}
+  model: gemini-2.5-flash
 
 file:
   upload-dir: ${FILE_UPLOAD_DIR:./uploads}

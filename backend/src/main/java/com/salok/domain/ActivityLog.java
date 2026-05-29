@@ -39,6 +39,9 @@ public class ActivityLog {
     @Column(columnDefinition = "JSON")
     private Map<String, Object> content;
 
+    @Column
+    private Integer totalKcal;
+
     @Column(length = 255)
     private String imageUrl;
 
@@ -54,6 +57,16 @@ public class ActivityLog {
         this.subCategory = subCategory;
         this.content = content;
         this.imageUrl = imageUrl;
+    }
+
+    public void updateTotalKcal(Integer totalKcal) {
+        this.totalKcal = totalKcal;
+    }
+
+    public void update(String subCategory, Map<String, Object> content, Integer totalKcal) {
+        this.subCategory = subCategory;
+        this.content = content;
+        this.totalKcal = totalKcal;
     }
 
     public enum Category { DIET, EXERCISE }
