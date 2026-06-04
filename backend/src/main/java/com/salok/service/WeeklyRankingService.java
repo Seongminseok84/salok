@@ -41,42 +41,30 @@ public class WeeklyRankingService {
             List<UserGoal> userGoals = entry.getValue();
             String nickname = userGoals.get(0).getUser().getNickname();
 
-            List<GoalAchievement> achievements = new ArrayList<>();
-            LocalDate entryWeekStart = null;
-            LocalDate entryWeekEnd = null;
-            int entryWeekNumber = 0;
-
-            // 사용자의 가장 이른 목표 시작일로 주차 번호 결정
+            // 사용자의 가장 이른 목표 시작일 기준으로 주차 계산
             LocalDate earliestGoalStart = userGoals.stream()
                     .map(UserGoal::getStartDate)
                     .min(LocalDate::compareTo)
                     .orElseThrow();
+
             long currentWeekIdx = ChronoUnit.DAYS.between(earliestGoalStart, today) / 7;
             long targetWeekIdx  = currentWeekIdx + weekOffset;
-            entryWeekNumber = (int) targetWeekIdx + 1;
 
             if (targetWeekIdx < 0) continue; // 목표 시작 전 주
 
+            int weekNumber     = (int) targetWeekIdx + 1;
+            LocalDate weekStart = earliestGoalStart.plusDays(targetWeekIdx * 7);
+            LocalDate weekEnd   = weekStart.plusDays(6);
+
+            List<GoalAchievement> achievements = new ArrayList<>();
+
             for (UserGoal goal : userGoals) {
-                LocalDate goalStart = goal.getStartDate();
-                long goalWeekIdx = ChronoUnit.DAYS.between(goalStart, today) / 7 + weekOffset;
+                // 이 주가 목표 기간과 겹치지 않으면 skip
+                if (weekStart.isAfter(goal.getEndDate()) || weekEnd.isBefore(goal.getStartDate())) continue;
 
-                if (goalWeekIdx < 0) continue; // 이 목표 기준 시작 전
-
-                LocalDate weekStart = goalStart.plusDays(goalWeekIdx * 7);
-                LocalDate weekEnd   = weekStart.plusDays(6);
-
-                // 마지막 주: 목표 종료일이 weekEnd보다 앞이면 그 날까지만
-                if (goal.getEndDate().isBefore(weekEnd)) weekEnd = goal.getEndDate();
-
-                // 이 목표 기간 밖이면 skip
-                if (weekStart.isAfter(goal.getEndDate()) || weekStart.isAfter(today)) continue;
-
-                LocalDate rangeEnd = weekEnd.isBefore(today) ? weekEnd : today;
-
-                // 엔트리 표시용 기간 (가장 이른 시작 ~ 가장 늦은 종료)
-                if (entryWeekStart == null || weekStart.isBefore(entryWeekStart)) entryWeekStart = weekStart;
-                if (entryWeekEnd   == null || weekEnd.isAfter(entryWeekEnd))      entryWeekEnd   = weekEnd;
+                LocalDate rangeEnd = weekEnd;
+                if (goal.getEndDate().isBefore(rangeEnd)) rangeEnd = goal.getEndDate();
+                if (today.isBefore(rangeEnd)) rangeEnd = today;
 
                 achievements.add(calcAchievement(goal, userId, weekStart, rangeEnd));
             }
@@ -90,7 +78,7 @@ public class WeeklyRankingService {
 
             String overallResult = overallRate >= 100.0 ? "SUCCESS" : "FAIL";
             entries.add(new WeeklyRankingEntry(userId, nickname, achievements,
-                    overallRate, overallResult, entryWeekStart, entryWeekEnd, entryWeekNumber));
+                    overallRate, overallResult, weekStart, weekEnd, weekNumber));
         }
 
         // 달성률 높은 순 정렬 후 순위 부여
